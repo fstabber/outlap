@@ -1,5 +1,5 @@
 <script lang="ts">
-	import outlapMark from '#lib/assets/favicon.svg';
+	import Brand from '#lib/components/Brand.svelte';
 	import { FILTER_KINDS } from '#lib/format.ts';
 	import { SERIES, SERIES_IDS } from '#lib/series.ts';
 	import { DEFAULT_LIMIT, MAX_LIMIT } from '#lib/api.ts';
@@ -87,17 +87,14 @@ for (const e of events) console.log(e.name, e.sessions.at(-1)?.start);`;
 
 <div class="mx-auto max-w-[680px] px-4 pt-[18px] pb-20 sm:pt-7">
 	<header class="mb-8 flex items-center justify-between gap-3">
-		<a href="/" class="flex items-center gap-2 font-display text-[28px] leading-none font-black uppercase italic tracking-[0.02em] [font-stretch:112%]">
-			Outlap
-			<span class="size-[1em] bg-accent mask-(--mark) mask-contain mask-center mask-no-repeat" style:--mark={`url("${outlapMark}")`} aria-hidden="true"></span>
-		</a>
+		<a href="/" class="rounded-md"><Brand /></a>
 		<ThemeToggle storageKey="outlap:theme" colors={{ light: '#f5f5f3', dark: '#0f1012' }} />
 	</header>
 
 	<main
-		class="[&_a]:underline [&_h2]:mt-10 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-fg [&_li]:my-1 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-subtle [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:text-[0.9em] [&_td]:py-1.5 [&_td]:pr-3 [&_td]:align-top [&_th]:pb-1.5 [&_th]:pr-3 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-line"
+		class="[&_a]:underline [&_h2]:mt-10 [&_h2]:mb-2 [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:text-fg [&_li]:my-1 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-subtle [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:text-[0.9em] [&_td]:py-1.5 [&_td]:pr-3 [&_td]:align-top [&_th]:pb-1.5 [&_th]:pr-3 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-line"
 	>
-		<h1 class="text-[22px] font-semibold">API</h1>
+		<h1 class="text-[28px] leading-tight font-bold tracking-[-0.02em]">API</h1>
 		<p>
 			Outlap's schedule is available as a free, read-only JSON API and as iCalendar feeds. No key or sign-up is needed, and requests are
 			allowed from any origin. Base URL:

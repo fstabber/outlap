@@ -6,10 +6,9 @@
 	import Sparkles from '~icons/lucide/sparkles';
 	import X from '~icons/lucide/x';
 	import GitHub from '~icons/simple-icons/github';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
-	import outlapMark from '#lib/assets/favicon.svg';
 	import { API_NOTICE } from '#lib/api.ts';
 	import { SERIES, SERIES_IDS, SERIES_GROUPS, NEW_SERIES, type MotorEvent, type SeriesId, type Session } from '#lib/series.ts';
 	import {
@@ -32,6 +31,8 @@
 		type SessionFilter,
 		type Weekend
 	} from '#lib/format.ts';
+	import { eventPhoto } from '#lib/photos.ts';
+	import Brand from '#lib/components/Brand.svelte';
 	import EventRow from '#lib/components/EventRow.svelte';
 	import SeriesLogo from '#lib/components/SeriesLogo.svelte';
 	import SeriesSidebar from '#lib/components/SeriesSidebar.svelte';
@@ -62,6 +63,8 @@
 
 	const FILTERS = Object.keys(FILTER_LABELS) as SessionFilter[];
 	const WEEKS_PER_PAGE = 2;
+	/** Quiet stretches of the season show further ahead, so the list never opens on a single card. */
+	const MIN_EVENTS = 6;
 
 	// The server reads saved preferences from a cookie, so returning visitors get their own calendar on first paint.
 	const initial = untrack(() => data.prefs) ?? DEFAULT_PREFS;
@@ -173,11 +176,14 @@
 
 	const visibleWeeks = $derived.by(() => {
 		const limit = addDays(thisWeek, weeksShown * 7);
-		let end = weeks.findIndex((item) => item.start >= limit);
-		if (end === -1) return weeks;
-		// Never stop on a quiet divider or before the first week with events.
-		const firstWeek = weeks.findIndex((item) => item.type === 'week');
-		end = Math.max(end, firstWeek + 1);
+		let end = 0;
+		let shown = 0;
+		for (; end < weeks.length; end++) {
+			const item = weeks[end];
+			if (item.start >= limit && shown >= MIN_EVENTS) break;
+			if (item.type === 'week') shown += item.upcoming.length;
+		}
+		// Never stop on a quiet divider.
 		while (weeks[end - 1]?.type === 'gap') end--;
 		return weeks.slice(0, end);
 	});
@@ -209,11 +215,17 @@
 	);
 
 	const nextUp = $derived.by(() => {
-		let best: { event: MotorEvent; session: Session } | null = null;
+		let best: { event: MotorEvent; session?: Session; at: number } | null = null;
 		for (const event of matching) {
+			// Date-only events (rallies, unpublished timetables) count from their first day.
+			if (event.allDay && event.start > today) {
+				const at = Date.parse(event.start);
+				if (!best || at < best.at) best = { event, at };
+			}
 			for (const session of event.sessions) {
 				if (!kinds.includes(session.kind) || Date.parse(session.start) <= now) continue;
-				if (!best || session.start < best.session.start) best = { event, session };
+				const at = Date.parse(session.start);
+				if (!best || at < best.at) best = { event, session, at };
 			}
 		}
 		return best;
@@ -232,6 +244,22 @@
 		const diff = weeksFromNow(start);
 		if (diff <= 1) return fmtRange(start, addDays(start, 6));
 		return `in ${diff} weeks`;
+	}
+
+	/** Time to the next event; date-only events count in calendar days. */
+	function untilNext({ event, session }: NonNullable<typeof nextUp>): string {
+		if (session) return countdown(session.start, now);
+		const days = Math.round((Date.parse(event.start) - Date.parse(today)) / 86_400_000);
+		return days === 1 ? '1 day' : `${days} days`;
+	}
+
+	/** Opens an event's card and brings it into view. */
+	async function reveal(event: MotorEvent) {
+		const id = weekendOf.get(event.id) ?? event.id;
+		expanded.add(id);
+		await tick();
+		const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+		document.getElementById(`event-${id}`)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
 	}
 
 	function toggleExpanded(id: string) {
@@ -264,7 +292,6 @@
 	const hero =
 		'mb-5 flex rounded-2xl border border-[color-mix(in_srgb,var(--c,var(--color-accent))_25%,var(--color-line))] bg-panel bg-[radial-gradient(120%_140%_at_0%_0%,color-mix(in_srgb,var(--c,var(--color-accent))_18%,transparent),transparent_60%)] px-4 py-3.5 sm:px-5 sm:py-[18px]';
 	const eyebrow = 'inline-flex items-center gap-[7px] text-[11.5px] font-bold tracking-[0.08em] uppercase';
-	const heroBadge = 'mb-1 h-3 self-start text-(--c)';
 	const heroName = 'text-[15px] font-[650] tracking-[-0.01em] sm:text-[17px]';
 	const heroSession = 'text-[13px] text-muted sm:text-sm';
 </script>
@@ -287,17 +314,13 @@
 </svelte:head>
 
 <div class="mx-auto max-w-[980px] px-4 lg:max-w-[1240px] pt-[18px] pb-20 sm:pt-7" style:--bar-h="{barHeight}px">
-	<header class="mb-6 flex items-center justify-between gap-3 sm:mb-8">
-		<div class="min-w-0">
-			<h1 class="flex items-center gap-2 font-display text-[28px] leading-none font-black uppercase italic tracking-[0.02em] [font-stretch:112%] sm:text-[32px]">
-				Outlap
-				<span class="size-[1em] bg-accent mask-(--mark) mask-contain mask-center mask-no-repeat" style:--mark={`url("${outlapMark}")`} aria-hidden="true"></span>
-			</h1>
-			<div class="mt-1 flex min-w-0 items-center gap-1 text-[13px] text-muted">
-				<span class="font-display text-[12px] font-semibold uppercase italic tracking-[0.08em]">Motorsport calendar</span>
-				<span aria-hidden="true">·</span>
-				Times in <TimeZonePicker bind:value={zonePref} detected={detectedZone} />
-			</div>
+	<header class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mb-7">
+		<h1 class="mr-auto flex items-baseline gap-3">
+			<Brand />
+			<span class="hidden -translate-y-[3px] font-display text-[12px] font-semibold uppercase italic tracking-[0.08em] text-muted md:inline">Motorsport calendar</span>
+		</h1>
+		<div class="order-last flex w-full min-w-0 items-center gap-1 text-[13px] text-muted sm:order-none sm:w-auto">
+			Times in <TimeZonePicker bind:value={zonePref} detected={detectedZone} />
 		</div>
 		<div class="flex shrink-0 items-center gap-2">
 			<a
@@ -411,11 +434,12 @@
 								<button
 									class="group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-subtle/60 sm:gap-5"
 									style:--s={SERIES[event.series].color}
+									style:--c={SERIES[event.series].color}
 									aria-label="{event.name}, {sessionLabel(session)}, live until {fmtTime(session.end, timeZone)}"
-									onclick={() => expanded.add(weekendOf.get(event.id) ?? event.id)}
+									onclick={() => reveal(event)}
 								>
 									<div class="flex min-w-0 flex-1 flex-col">
-										<SeriesLogo series={event.series} class="mb-1 h-3 self-start text-(--s)" />
+										<SeriesLogo series={event.series} class="mb-1 h-3 self-start text-series" />
 										<span class={[heroName, 'truncate']}>{event.name}</span>
 										<span class={[heroSession, 'truncate']}>
 											<span class="font-[550] text-fg">{sessionLabel(session)}</span>{event.location ? ` · ${event.location}` : ''}
@@ -439,24 +463,59 @@
 					</ul>
 				</section>
 			{:else if nextUp}
-				{@const s = SERIES[nextUp.event.series]}
-				<section class={[hero, 'items-center gap-3.5 sm:gap-6']} style:--c={s.color}>
-					<div class="flex shrink-0 flex-col border-r border-line pr-3.5 sm:pr-6">
-						<span class={[eyebrow, 'text-muted']}>Next up</span>
-						<span class="text-[22px] leading-[1.15] font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums sm:text-[30px]">
-							in {countdown(nextUp.session.start, now)}
+				{@const { event, session } = nextUp}
+				{@const photo = eventPhoto(event.photo)}
+				<!-- Dark in both themes: the text sits on a photo. Fixed colours, as built CSS resolves light-dark() at the root only. -->
+				<button
+					class="group relative mb-5 block w-full cursor-pointer overflow-hidden rounded-2xl bg-[#17181b] text-left text-[#ededeb]"
+					style:--c={SERIES[event.series].color}
+					onclick={() => reveal(event)}
+				>
+					{#if photo}
+						<enhanced:img
+							src={photo}
+							alt=""
+							fetchpriority="high"
+							sizes="(min-width: 1240px) 960px, 100vw"
+							class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+							style="object-position: {event.photo?.focus ?? 'center'}"
+						/>
+						<span class="absolute inset-0 bg-linear-to-t from-[#0f1012]/95 via-[#0f1012]/60 to-[#0f1012]/35" aria-hidden="true"></span>
+					{:else}
+						<span class="absolute inset-0 bg-[radial-gradient(120%_140%_at_0%_0%,color-mix(in_srgb,var(--c)_35%,transparent),transparent_65%)]" aria-hidden="true"></span>
+					{/if}
+					<!-- Buttons centre their content, so the height is set in here. -->
+					<span class="relative flex min-h-[220px] flex-col justify-between gap-8 p-4 sm:min-h-[260px] sm:p-6">
+						<span class="flex w-full items-start justify-between gap-4">
+							<span class="text-[14px] font-semibold">Next up</span>
+							{#if event.track}
+								<span
+									class="h-12 w-16 bg-current opacity-90 sm:h-16 sm:w-24"
+									style:mask="url(&quot;/tracks/{event.track}.svg&quot;) right top / contain no-repeat"
+									aria-hidden="true"
+								></span>
+							{/if}
 						</span>
-					</div>
-					<div class="flex min-w-0 flex-col">
-						<SeriesLogo series={nextUp.event.series} class={heroBadge} />
-						<span class={heroName}>{nextUp.event.name}</span>
-						<span class={heroSession}>
-							{sessionLabel(nextUp.session)} · {fmtDay(nextUp.session.start, timeZone)}
-							{fmtDate(localDate(nextUp.session.start, timeZone), { day: 'numeric', month: 'short' })},
-							{fmtTime(nextUp.session.start, timeZone)}
+						<span class="flex w-full flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+							<span class="flex min-w-0 flex-col">
+								<SeriesLogo series={event.series} class="mb-2 h-3.5 self-start" />
+								<span class="text-[23px] leading-[1.15] font-bold tracking-[-0.025em] text-balance sm:text-[31px]">{event.name}</span>
+								<span class="mt-1.5 text-[13.5px] opacity-80 sm:text-[15px]">
+									{#if session}
+										{sessionLabel(session)} · {fmtDay(session.start, timeZone)}
+										{fmtDate(localDate(session.start, timeZone), { day: 'numeric', month: 'short' })},
+										{fmtTime(session.start, timeZone)}
+									{:else}
+										{fmtRange(event.start, event.end)}{event.location ? ` · ${event.location}` : ''}
+									{/if}
+								</span>
+							</span>
+							<span class="shrink-0 text-[23px] leading-[1.15] font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums sm:text-[31px]">
+								in {untilNext(nextUp)}
+							</span>
 						</span>
-					</div>
-				</section>
+					</span>
+				</button>
 			{/if}
 
 			<nav
@@ -487,8 +546,8 @@
 								role="radio"
 								aria-checked={filter === f}
 								class={[
-									'cursor-pointer rounded-lg px-[9px] py-[5px] text-[13px] font-[550] whitespace-nowrap sm:px-3 sm:text-[13.5px]',
-									filter === f ? 'bg-panel text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-muted'
+									'cursor-pointer rounded-lg px-[9px] py-[5px] text-[13px] font-[550] whitespace-nowrap transition-colors sm:px-3 sm:text-[13.5px]',
+									filter === f ? 'bg-panel text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-muted hover:text-fg'
 								]}
 								onclick={() => (filter = f)}
 							>
@@ -505,7 +564,7 @@
 							onclick={() => (focus = null)}
 						>
 							Only
-							<SeriesLogo series={focus} class="h-3 text-(--c)" />
+							<SeriesLogo series={focus} class="h-3 text-series" />
 							<X width="14" height="14" aria-hidden="true" />
 						</button>
 					{/if}
@@ -533,7 +592,7 @@
 						{@const count = item.upcoming.length + item.finished.length}
 						<section class="mt-10 first:mt-6" aria-labelledby="w-{item.start}">
 							<header class="sticky top-(--bar-h) z-10 flex items-baseline gap-2.5 bg-bg px-0.5 pt-3 pb-3">
-								<h2 id="w-{item.start}" class={['text-[17px] font-bold tracking-[-0.01em]', item.start === thisWeek && 'text-accent']}>
+								<h2 id="w-{item.start}" class={['text-[19px] leading-tight font-bold tracking-[-0.015em]', item.start === thisWeek && 'text-accent']}>
 									{weekTitle(item.start)}
 								</h2>
 								<span class="hidden text-[13.5px] text-muted sm:inline">{weekSubtitle(item.start)}</span>
@@ -584,7 +643,7 @@
 					<div class="mt-8 flex gap-3">
 						{#if hiddenEvents > 0}
 							<button
-								class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-4 py-3 text-[14px] font-[550] text-muted hover:text-fg"
+								class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-4 py-3 text-[14px] font-[550] text-muted transition-colors hover:bg-panel hover:text-fg"
 								onclick={() => (pages = [...pages, weeksFromNow(nextWeekStart!) + WEEKS_PER_PAGE])}
 							>
 								Show more
@@ -594,7 +653,7 @@
 						{/if}
 						{#if pages.length > 1}
 							<button
-								class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-4 py-3 text-[14px] font-[550] text-muted hover:text-fg"
+								class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-4 py-3 text-[14px] font-[550] text-muted transition-colors hover:bg-panel hover:text-fg"
 								onclick={() => (pages = pages.slice(0, -1))}
 							>
 								Show less

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import outlapMark from '#lib/assets/favicon.svg';
+	import Brand from '#lib/components/Brand.svelte';
 	import ThemeToggle from '@szpolny/calendar-kit/ThemeToggle.svelte';
 
 	const updated = '17 October 2026';
@@ -15,15 +15,12 @@
 
 <div class="mx-auto max-w-[680px] px-4 pt-[18px] pb-20 sm:pt-7">
 	<header class="mb-8 flex items-center justify-between gap-3">
-		<a href="/" class="flex items-center gap-2 font-display text-[28px] leading-none font-black uppercase italic tracking-[0.02em] [font-stretch:112%]">
-			Outlap
-			<span class="size-[1em] bg-accent mask-(--mark) mask-contain mask-center mask-no-repeat" style:--mark={`url("${outlapMark}")`} aria-hidden="true"></span>
-		</a>
+		<a href="/" class="rounded-md"><Brand /></a>
 		<ThemeToggle storageKey="outlap:theme" colors={{ light: '#f5f5f3', dark: '#0f1012' }} />
 	</header>
 
-	<main class="[&_a]:underline [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-fg [&_li]:my-1 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-5">
-		<h1 class="text-[22px] font-semibold">Privacy</h1>
+	<main class="[&_a]:underline [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:text-fg [&_li]:my-1 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-5">
+		<h1 class="text-[28px] leading-tight font-bold tracking-[-0.02em]">Privacy</h1>
 		<p class="text-[13px] text-muted">Last updated {updated}</p>
 
 		<p>

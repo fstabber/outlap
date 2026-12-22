@@ -1,21 +1,10 @@
-<script module lang="ts">
-	import type { Picture } from '@sveltejs/enhanced-img';
-
-	const PHOTOS = import.meta.glob<Picture>('/src/lib/assets/photos/*.{jpg,png}', {
-		eager: true,
-		query: {
-			enhanced: true,
-			imgSizes: '(min-width: 980px) 571px, (min-width: 640px) 60vw, 75vw',
-			format: 'avif;webp'
-		},
-		import: 'default'
-	});
-</script>
-
 <script lang="ts">
+	import { slide } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import Calendar from '~icons/lucide/calendar';
 	import ChevronDown from '~icons/lucide/chevron-down';
 	import { SERIES, type MotorEvent, type Session } from '#lib/series.ts';
+	import { eventPhoto } from '#lib/photos.ts';
 	import SeriesLogo from '#lib/components/SeriesLogo.svelte';
 	import WatchPanel from '#lib/components/WatchPanel.svelte';
 	import {
@@ -86,7 +75,7 @@
 	const finished = $derived(weekend.events.every((e) => eventEndMs(e) <= now));
 	const raceDay = $derived(anchor === today);
 	const pictured = $derived(weekend.events.find((e) => e.photo));
-	const photo = $derived(pictured?.photo && PHOTOS[`/src/lib/assets${pictured.photo.src}`]);
+	const photo = $derived(eventPhoto(pictured?.photo));
 	const location = $derived(weekend.events.find((e) => e.location)?.location);
 
 	const days = $derived.by(() => {
@@ -110,8 +99,9 @@
 </script>
 
 <article
+	id="event-{weekend.id}"
 	class={[
-		'relative overflow-hidden rounded-2xl border bg-panel transition-[border-color,box-shadow] duration-150',
+		'group/card relative scroll-mt-[calc(var(--bar-h)+4rem)] overflow-hidden rounded-2xl border bg-panel transition-[border-color,box-shadow] duration-150',
 		expanded
 			? 'border-[color-mix(in_srgb,var(--c)_35%,var(--color-line))] shadow-card'
 			: 'border-line hover:border-[color-mix(in_srgb,var(--c)_35%,var(--color-line))]'
@@ -140,38 +130,38 @@
 					loading="lazy"
 					decoding="async"
 					sizes="(min-width: 980px) 571px, (min-width: 640px) 60vw, 75vw"
-					class="absolute inset-0 h-full w-full object-cover"
+					class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
 					style:object-position={pictured.photo.focus}
 				/>
 			</span>
 			<span
-				class="pointer-events-none absolute inset-0 bg-linear-to-r from-panel from-25% via-panel/85 via-60% to-panel/65 sm:from-40%"
+				class="pointer-events-none absolute inset-0 bg-linear-to-r from-panel from-25% via-panel/85 via-60% to-panel/65 sm:from-40% sm:via-panel/70 sm:via-65% sm:to-panel/45"
 				aria-hidden="true"
 			></span>
 		{/if}
 
 		<span
 			class={[
-				'relative flex h-12 flex-col items-center justify-center rounded-[10px] leading-none sm:h-[52px]',
+				'relative flex h-12 flex-col items-center justify-center rounded-[10px] leading-none sm:h-[56px]',
 				raceDay ? 'bg-fg text-bg' : 'bg-subtle'
 			]}
 			title={raceDay ? 'Race day' : undefined}
 		>
 			<span class="text-[11px] tracking-[0.06em] uppercase opacity-70">{fmtDate(anchor, { weekday: 'short' })}</span>
-			<span class="mt-[3px] text-lg font-[650] tabular-nums sm:text-[21px]">{fmtDate(anchor, { day: 'numeric' })}</span>
+			<span class="mt-[3px] text-lg font-[650] tabular-nums sm:text-[22px]">{fmtDate(anchor, { day: 'numeric' })}</span>
 		</span>
 
 		<span class="relative flex min-w-0 flex-col gap-1">
 			<span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
 				<span class="flex items-center gap-2.5">
 					{#each weekend.events as e (e.id)}
-						<span class="flex" style:color={SERIES[e.series].color}><SeriesLogo series={e.series} class="h-[11px]" /></span>
+						<span class="flex text-series" style:--c={SERIES[e.series].color}><SeriesLogo series={e.series} class="h-[11px]" /></span>
 					{/each}
 				</span>
 				{#if event.round && !shared}<span class={sep}>Round {event.round}</span>{/if}
 				<span class={[sep, 'hidden sm:inline']}>{eventRange(event, timeZone)}</span>
 			</span>
-			<span class="overflow-hidden text-[16.5px] font-[620] text-ellipsis tracking-[-0.01em] sm:whitespace-nowrap">{event.name}</span>
+			<span class="overflow-hidden text-[16.5px] leading-[1.3] font-[620] text-ellipsis tracking-[-0.01em] sm:text-[17.5px] sm:whitespace-nowrap">{event.name}</span>
 			{#if location}<span class="truncate text-[13px] text-muted">{location}</span>{/if}
 		</span>
 
@@ -188,15 +178,14 @@
 				<span class={[pill, 'bg-subtle text-fg']}>{eventRange(event, timeZone)}</span>
 			{:else if event.allDay}
 				<span class={[pill, 'bg-subtle text-fg']}
-					>{fmtDate(event.start, { weekday: 'short' })}{#if event.end !== event.start}
-						– {fmtDate(event.end, { weekday: 'short' })}{/if}</span
+					>{fmtDate(event.start, { weekday: 'short' })}{#if event.end !== event.start}{' – '}{fmtDate(event.end, { weekday: 'short' })}{/if}</span
 				>
 			{:else if next}
 				<span
 					class={[
 						pill,
 						Date.parse(next.session.start) - now < 86_400_000
-							? 'bg-(--c)/14 font-semibold text-[color-mix(in_srgb,var(--c)_70%,var(--color-fg))]'
+							? 'bg-[color-mix(in_srgb,var(--c)_18%,var(--color-panel))] font-semibold text-[color-mix(in_srgb,var(--c)_70%,var(--color-fg))]'
 							: 'bg-subtle text-fg'
 					]}
 				>
@@ -204,7 +193,7 @@
 				</span>
 			{/if}
 			{#if main && !event.allDay}
-				<span class="text-[13px] whitespace-nowrap text-muted">
+				<span class={['text-[13px] whitespace-nowrap text-muted', photo && 'sm:rounded-full sm:bg-panel/80 sm:px-[9px] sm:py-[2px] sm:backdrop-blur-sm']}>
 					{shared ? `${series.short} ${main.name}` : main.name}
 					<strong class="ml-1 font-semibold text-fg tabular-nums">{fmtDay(main.start, timeZone)} {fmtTime(main.start, timeZone)}</strong>
 				</span>
@@ -225,7 +214,7 @@
 				></span>
 			{/if}
 			<ChevronDown
-				class={['text-muted transition-transform duration-200', expanded && 'rotate-180']}
+				class={[photo ? 'text-fg/80' : 'text-muted', 'transition-transform duration-200', expanded && 'rotate-180']}
 				width="16"
 				height="16"
 				aria-hidden="true"
@@ -237,6 +226,7 @@
 		<div
 			class="flex flex-col gap-5 border-t border-dashed border-line px-4 pt-4 pb-5 sm:flex-row sm:gap-8 sm:pt-5 sm:pr-5 sm:pb-6 sm:pl-[92px]"
 			id={detailsId}
+			transition:slide={{ duration: prefersReducedMotion.current ? 0 : 220 }}
 		>
 			{#if event.track}
 				<!-- The header shows a small outline; the details repeat it large enough to read the corners. -->
@@ -312,7 +302,7 @@
 										<li class={['flex items-center gap-3 py-1 text-sm', st === 'done' && 'opacity-45']}>
 											<time class="min-w-[3em] text-muted tabular-nums" datetime={s.start}>{fmtTime(s.start, timeZone)}</time>
 											{#if shared}
-												<span class="flex w-12 shrink-0" style:color={SERIES[x.event.series].color}>
+												<span class="flex w-12 shrink-0 text-series" style:--c={SERIES[x.event.series].color}>
 													<SeriesLogo series={x.event.series} class="h-2.5 max-w-full" />
 												</span>
 											{/if}

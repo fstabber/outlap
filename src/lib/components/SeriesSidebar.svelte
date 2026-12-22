@@ -199,21 +199,25 @@
 {#snippet row(id: SeriesId, following: boolean)}
 	{@const status = statuses.get(id)!}
 	{@const focused = focus === id}
+	<!-- Distant series need only a date, which fits beside the logo. -->
+	{@const compact = following && status.bucket === 'later'}
 	<li class="group/row relative" style:--c={SERIES[id].color}>
 		<!-- Clicking narrows the calendar to this series; following is changed with the side button. -->
 		<button
 			class={[
-				'flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg py-1.5 pr-8 pl-2 text-left transition-colors duration-[120ms]',
+				'flex w-full cursor-pointer rounded-lg py-1.5 pl-2 text-left transition-colors duration-[120ms]',
+				compact ? 'min-h-8 items-center justify-between gap-2 pr-2' : 'flex-col items-start gap-1 pr-8',
 				focused ? 'bg-[color-mix(in_srgb,var(--c)_14%,var(--color-subtle))]' : 'hover:bg-subtle'
 			]}
 			aria-pressed={focused}
 			title={focused ? 'Show all your series' : `Show only ${SERIES[id].name}`}
 			onclick={() => (focus = focused ? null : id)}
 		>
-			<SeriesLogo series={id} class={['h-3 max-w-full', following || focused ? 'text-(--c)' : 'text-muted']} />
+			<SeriesLogo series={id} class={['h-3 max-w-full', following || focused ? 'text-series' : 'text-muted']} />
 			<span
 				class={[
-					'flex w-full min-w-0 gap-1 text-[12px] leading-tight whitespace-nowrap tabular-nums',
+					'flex min-w-0 gap-1 text-[12px] leading-tight whitespace-nowrap tabular-nums',
+					compact ? 'transition-opacity group-focus-within/row:opacity-0 group-hover/row:opacity-0' : 'w-full',
 					status.bucket === 'live' ? 'font-[550] text-live' : 'text-muted',
 					!following && !focused && 'opacity-80'
 				]}
@@ -225,7 +229,7 @@
 		<button
 			class={[
 				'absolute top-1/2 right-1 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted hover:bg-[color-mix(in_srgb,var(--color-fg)_10%,transparent)] hover:text-fg focus-visible:opacity-100',
-				following && 'opacity-0 group-hover/row:opacity-100'
+				following && 'opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100'
 			]}
 			aria-label="{following ? 'Unfollow' : 'Follow'} {SERIES[id].name}"
 			title={following ? 'Unfollow' : 'Follow'}

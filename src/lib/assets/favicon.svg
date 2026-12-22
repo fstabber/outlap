@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 	<title>Outlap</title>
-	<g fill="#d71f2b">
-		<path d="M1 54h9L24 10h-9z" />
-		<path d="M14 54h9L37 10h-9z" />
-		<path d="M27 54h9L50 10h-9z" />
-		<path d="M40 54h9L63 10h-9z" />
-	</g>
+	<!-- The pit exit running into a full lap. -->
+	<path d="M5 54H32.5A22 22 0 1 0 12.5 41.2" fill="none" stroke="#d71f2b" stroke-width="12" />
 </svg>
