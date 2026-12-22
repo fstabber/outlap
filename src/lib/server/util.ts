@@ -1,8 +1,8 @@
-export { fetchText, HttpError, mapLimit, fetchOptional } from '@szpolny/calendar-kit/fetch';
-import { addMinutes } from '@szpolny/calendar-kit/dates';
-import { HttpError } from '@szpolny/calendar-kit/fetch';
-export { zonedToUtc, addMinutes } from '@szpolny/calendar-kit/dates';
-export { slugify, decodeEntities } from '@szpolny/calendar-kit/text';
+export { fetchText, HttpError, mapLimit, fetchOptional } from '#lib/server/fetch.ts';
+import { addMinutes } from '#lib/dates.ts';
+import { HttpError } from '#lib/server/fetch.ts';
+export { zonedToUtc, addMinutes } from '#lib/dates.ts';
+export { slugify, decodeEntities } from '#lib/server/text.ts';
 import type { MotorEvent, Session, SessionKind } from '#lib/series.ts';
 
 export function guessKind(name: string): SessionKind {

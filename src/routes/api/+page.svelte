@@ -3,7 +3,7 @@
 	import { FILTER_KINDS } from '#lib/format.ts';
 	import { SERIES, SERIES_IDS } from '#lib/series.ts';
 	import { DEFAULT_LIMIT, MAX_LIMIT } from '#lib/api.ts';
-	import ThemeToggle from '@szpolny/calendar-kit/ThemeToggle.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
 	const base = 'https://outlap.lol/api/v1';
 

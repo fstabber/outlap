@@ -36,13 +36,13 @@
 	import EventRow from '#lib/components/EventRow.svelte';
 	import SeriesLogo from '#lib/components/SeriesLogo.svelte';
 	import SeriesSidebar from '#lib/components/SeriesSidebar.svelte';
-	import SelectionSheet from '@szpolny/calendar-kit/SelectionSheet.svelte';
+	import SelectionSheet from '#lib/components/SelectionSheet.svelte';
 	import SubscribeDialog from '#lib/components/SubscribeDialog.svelte';
-	import BackToTop from '@szpolny/calendar-kit/BackToTop.svelte';
-	import ThemeToggle from '@szpolny/calendar-kit/ThemeToggle.svelte';
-	import TimeZonePicker from '@szpolny/calendar-kit/TimeZonePicker.svelte';
+	import BackToTop from '#lib/components/BackToTop.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import TimeZonePicker from '#lib/components/TimeZonePicker.svelte';
 	import { isCountry } from '#lib/countries.ts';
-	import { readPrefs, writePrefs } from '@szpolny/calendar-kit/prefs';
+	import { readPrefs, writePrefs } from '#lib/storage.ts';
 	import { DEFAULT_PREFS, PREFS_STORAGE_KEY, parsePrefs, writePrefsCookie } from '#lib/prefs.ts';
 	import type { PageProps } from './$types';
 

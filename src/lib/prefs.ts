@@ -1,4 +1,4 @@
-import { isTimeZone } from '@szpolny/calendar-kit/dates';
+import { isTimeZone } from '#lib/dates.ts';
 import { isCountry } from './countries.ts';
 import { isSessionFilter, type SessionFilter } from './format.ts';
 import { DEFAULT_SERIES_IDS, NEW_SERIES, SERIES, type SeriesId } from './series.ts';

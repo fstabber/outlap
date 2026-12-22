@@ -1,4 +1,4 @@
-import { buildCalendar, type CalendarEvent } from '@szpolny/calendar-kit/ics';
+import { buildCalendar, type CalendarEvent } from '#lib/server/ical.ts';
 import { FILTER_KINDS, sessionLabel, type SessionFilter } from '#lib/format.ts';
 import { SERIES, type MotorEvent } from '#lib/series.ts';
 

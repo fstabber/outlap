@@ -1,4 +1,3 @@
-import type { SourceStatus as KitSourceStatus } from '@szpolny/calendar-kit/snapshot';
 // Shared between server and client: series metadata and the normalized event shape.
 
 export const SERIES = {
@@ -188,7 +187,13 @@ export interface EventImage {
 	focus?: string;
 }
 
-export interface SourceStatus extends KitSourceStatus {
+export interface SourceStatus {
+	/** human-readable origin, shown in the UI */
+	source: string;
+	ok: boolean;
+	error?: string;
+	/** when the data now served was fetched; kept from the last good run while a source fails */
+	fetchedAt?: string;
 	series: SeriesId[];
 }
 

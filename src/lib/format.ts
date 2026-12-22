@@ -1,5 +1,5 @@
-import { addDays, localDate, fmtRange } from '@szpolny/calendar-kit/dates';
-export { endMs as eventEndMs, localDate, addDays, weekStart, fmtDate, fmtTime, fmtDay, fmtRange, countdown } from '@szpolny/calendar-kit/dates';
+import { addDays, localDate, fmtRange } from '#lib/dates.ts';
+export { endMs as eventEndMs, localDate, addDays, weekStart, fmtDate, fmtTime, fmtDay, fmtRange, countdown } from '#lib/dates.ts';
 // Client-side date helpers. Everything takes an explicit time zone so the server
 // can render in UTC and the browser can re-render in the viewer's zone.
 

@@ -1,4 +1,4 @@
-import { createSnapshotCache, fetchSnapshot } from '@szpolny/calendar-kit/snapshot';
+import { createSnapshotCache, fetchSnapshot } from '#lib/server/snapshot.ts';
 import { dev } from '$app/env';
 import type { Schedule } from '#lib/series.ts';
 

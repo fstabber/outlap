@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Brand from '#lib/components/Brand.svelte';
-	import ThemeToggle from '@szpolny/calendar-kit/ThemeToggle.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
 	const updated = '17 October 2026';
 </script>

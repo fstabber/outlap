@@ -1,4 +1,4 @@
-import { loadSources } from '@szpolny/calendar-kit/snapshot';
+import { loadSources } from '#lib/server/snapshot.ts';
 import { SERIES_IDS, type Schedule } from '#lib/series.ts';
 import { alms, elms, lemanscup, wec } from './sources/aco';
 import { bsb } from './sources/bsb';
